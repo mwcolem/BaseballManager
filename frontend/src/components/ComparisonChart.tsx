@@ -49,93 +49,76 @@ export default function ComparisonChart({ recommendation, onClose }: Props) {
     return Object.values(map).sort((a, b) => a.date.localeCompare(b.date))
   }, [addTrends, dropTrends])
 
-  const addName = recommendation.add.name
-  const dropName = recommendation.drop_name
-
-  const addAllZero = addTrends && addTrends.data.every(d => d.points === 0)
+  const addAllZero = addTrends?.data.every(d => d.points === 0)
 
   return (
-    <div
-      className="fixed inset-0 bg-black/40 flex items-center justify-center z-50"
-      onClick={onClose}
-    >
-      <div
-        className="bg-white rounded-xl shadow-xl p-6 w-full max-w-2xl mx-4"
-        onClick={e => e.stopPropagation()}
-      >
-        <div className="flex items-start justify-between mb-4">
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal-box" onClick={e => e.stopPropagation()}>
+        <div className="modal-head">
           <div>
-            <h3 className="font-semibold text-gray-900">Scoring Comparison</h3>
-            <p className="text-sm text-gray-500 mt-0.5">
-              <span className="text-blue-600 font-medium">{addName}</span>
-              {' '}
-              <span className="text-gray-400">vs</span>
-              {' '}
-              <span className="text-gray-600 font-medium">{dropName}</span>
-            </p>
+            <div className="modal-title">Scoring Comparison</div>
+            <div className="modal-sub">
+              <span style={{ color: 'var(--neon)' }}>{recommendation.add.name}</span>
+              <span style={{ color: 'var(--ink-mute)', margin: '0 6px' }}>vs</span>
+              <span style={{ color: 'var(--amber)' }}>{recommendation.drop_name}</span>
+              <span style={{ color: 'var(--ink-mute)', marginLeft: 8 }}>
+                Δ avg +{recommendation.points_delta.toFixed(2)} pts/game
+              </span>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            {[7, 14, 30].map(d => (
-              <button
-                key={d}
-                onClick={() => setDays(d)}
-                className={`px-2.5 py-1 text-xs rounded-md transition-colors ${
-                  days === d
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-gray-100 text-gray-600 hover:bg-gray-200'
-                }`}
-              >
-                {d}d
-              </button>
-            ))}
-            <button
-              onClick={onClose}
-              className="ml-2 text-gray-400 hover:text-gray-600 text-xl leading-none"
-            >
-              ×
-            </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <div className="day-tabs">
+              {[7, 14, 30].map(d => (
+                <button
+                  key={d}
+                  className={`day-tab${days === d ? ' active' : ''}`}
+                  onClick={() => setDays(d)}
+                >
+                  {d}d
+                </button>
+              ))}
+            </div>
+            <button className="modal-close" onClick={onClose}>×</button>
           </div>
         </div>
 
         {loading ? (
-          <div className="h-64 flex items-center justify-center text-gray-400 text-sm">
-            Loading…
+          <div className="state-loading" style={{ height: 260, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            LOADING…
           </div>
         ) : (
           <>
             {addAllZero && (
-              <p className="text-xs text-amber-600 bg-amber-50 border border-amber-200 rounded px-3 py-2 mb-3">
-                No scoring history found for {addName} — they may not have been rostered in any lineup this season.
-              </p>
+              <div className="alert amber" style={{ marginBottom: 12 }}>
+                <span className="led-dot" style={{ background: 'var(--amber)' }} />
+                <div className="msg">
+                  No scoring history for {recommendation.add.name} — may not have been rostered this season
+                </div>
+              </div>
             )}
             <ResponsiveContainer width="100%" height={260}>
-              <LineChart data={chartData} margin={{ top: 5, right: 10, left: 0, bottom: 5 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                <XAxis dataKey="date" tickFormatter={fmtDate} tick={{ fontSize: 11 }} />
-                <YAxis tick={{ fontSize: 11 }} width={32} />
+              <LineChart data={chartData} margin={{ top: 5, right: 10, left: -8, bottom: 5 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--line)" />
+                <XAxis dataKey="date" tickFormatter={fmtDate} tick={{ fontSize: 11, fill: 'var(--ink-mute)' }} />
+                <YAxis tick={{ fontSize: 11, fill: 'var(--ink-mute)' }} width={32} />
                 <Tooltip
-                  labelFormatter={fmtDate}
-                  formatter={(v: number, name: string) => [v.toFixed(1), name]}
+                  labelFormatter={(label) => typeof label === 'string' ? fmtDate(label) : label}
+                  formatter={(v, name) => [typeof v === 'number' ? v.toFixed(1) : v, name]}
+                  contentStyle={{
+                    background: 'var(--panel-2)',
+                    border: '1px solid var(--line-2)',
+                    borderRadius: 8, fontSize: 12, color: 'var(--ink)',
+                  }}
                 />
-                <Legend />
+                <Legend wrapperStyle={{ fontSize: 12, color: 'var(--ink-dim)' }} />
                 <Line
-                  type="monotone"
-                  dataKey="add"
-                  name={addName}
-                  stroke="#3b82f6"
-                  strokeWidth={2}
-                  dot={false}
-                  activeDot={{ r: 4 }}
+                  type="monotone" dataKey="add" name={recommendation.add.name}
+                  stroke="var(--neon)" strokeWidth={2} dot={false} activeDot={{ r: 4 }}
                 />
                 <Line
-                  type="monotone"
-                  dataKey="drop"
-                  name={dropName}
-                  stroke="#9ca3af"
-                  strokeWidth={2}
-                  strokeDasharray="4 2"
-                  dot={false}
-                  activeDot={{ r: 4 }}
+                  type="monotone" dataKey="drop" name={recommendation.drop_name}
+                  stroke="var(--amber)" strokeWidth={2} strokeDasharray="4 2"
+                  dot={false} activeDot={{ r: 4 }}
                 />
               </LineChart>
             </ResponsiveContainer>

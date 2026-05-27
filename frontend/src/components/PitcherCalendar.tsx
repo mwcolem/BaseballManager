@@ -1,8 +1,7 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, Fragment } from 'react'
 import axios from 'axios'
 import type { PitcherScheduleResponse, PitcherStart } from '../types'
 
-// Build YYYY-MM-DD strings for the next `days` days in local time
 function localDateRange(days: number): string[] {
   const now = new Date()
   return Array.from({ length: days }, (_, i) => {
@@ -11,26 +10,10 @@ function localDateRange(days: number): string[] {
   })
 }
 
-function formatDayHeader(iso: string): string {
+function formatDayHeader(iso: string, isToday: boolean): string {
+  if (isToday) return 'Today'
   const [y, m, d] = iso.split('-').map(Number)
-  return new Date(y, m - 1, d).toLocaleDateString('en-US', {
-    weekday: 'short',
-    month: 'numeric',
-    day: 'numeric',
-  })
-}
-
-interface StartCellProps {
-  start: PitcherStart
-}
-
-function StartCell({ start }: StartCellProps) {
-  const isHome = start.home_away === 'home'
-  return (
-    <span className={`text-xs font-semibold ${isHome ? 'text-blue-600' : 'text-green-700'}`}>
-      {isHome ? 'vs' : '@'} {start.opponent}
-    </span>
-  )
+  return new Date(y, m - 1, d).toLocaleDateString('en-US', { weekday: 'short', month: 'numeric', day: 'numeric' })
 }
 
 export default function PitcherCalendar() {
@@ -44,86 +27,79 @@ export default function PitcherCalendar() {
     setError(null)
     axios
       .get<PitcherScheduleResponse>(`/api/pitchers/schedule?days=${days}`)
-      .then((res) => setSchedule(res.data))
-      .catch((e) => setError(axios.isAxiosError(e) ? e.message : 'Failed to load schedule'))
+      .then(res => setSchedule(res.data))
+      .catch(e => setError(axios.isAxiosError(e) ? e.message : 'Failed to load'))
       .finally(() => setLoading(false))
   }, [days])
 
   const dates = localDateRange(days)
 
-  // One row per pitcher who has at least one start in the window
   const pitchers = schedule
-    ? [...new Map(schedule.starts.map((s) => [s.player_id, s])).values()].sort((a, b) =>
-        a.pitcher_name.localeCompare(b.pitcher_name)
-      )
+    ? [...new Map(schedule.starts.map(s => [s.player_id, s])).values()]
+        .sort((a, b) => a.pitcher_name.localeCompare(b.pitcher_name))
     : []
 
-  // Fast lookup: `${playerId}:${date}` → PitcherStart
   const startMap = new Map<string, PitcherStart>(
-    (schedule?.starts ?? []).map((s) => [`${s.player_id}:${s.date}`, s])
+    (schedule?.starts ?? []).map(s => [`${s.player_id}:${s.date}`, s])
   )
 
+  const cols = `170px repeat(${days}, 1fr)`
+
   return (
-    <div className="mt-8">
-      <div className="flex items-center justify-between mb-3">
-        <h2 className="text-lg font-semibold text-gray-700">Pitcher Schedule</h2>
-        <select
-          value={days}
-          onChange={(e) => setDays(Number(e.target.value))}
-          className="text-sm border border-gray-300 rounded px-2 py-1 bg-white"
-        >
-          <option value={7}>7 days</option>
-          <option value={10}>10 days</option>
-          <option value={14}>14 days</option>
-        </select>
+    <div className="card">
+      <div className="card-head">
+        <h3>Pitcher Schedule · 2-Start Finder</h3>
+        <div className="h-meta" style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <select
+            className="ctrl-select"
+            value={days}
+            onChange={e => setDays(Number(e.target.value))}
+          >
+            <option value={7}>7 days</option>
+            <option value={10}>10 days</option>
+            <option value={14}>14 days</option>
+          </select>
+        </div>
       </div>
 
-      {loading && <div className="text-center py-10 text-gray-400 text-sm">Loading schedule…</div>}
-
-      {error && (
-        <div className="p-4 rounded-lg bg-red-50 border border-red-200 text-red-700 text-sm">
-          {error}
-        </div>
-      )}
+      {loading && <div className="state-loading">LOADING SCHEDULE…</div>}
+      {error && <div className="state-error">{error}</div>}
 
       {schedule && !loading && pitchers.length === 0 && (
-        <div className="text-center py-10 text-gray-400 text-sm">
-          No probable starters found in the next {days} days
-        </div>
+        <div className="state-empty">NO PROBABLE STARTERS IN NEXT {days} DAYS</div>
       )}
 
       {schedule && !loading && pitchers.length > 0 && (
-        <div className="overflow-x-auto rounded-lg border border-gray-200 shadow-sm">
-          <table className="min-w-full text-sm">
-            <thead className="bg-gray-50 text-gray-500 text-xs uppercase tracking-wide">
-              <tr>
-                <th className="px-4 py-3 text-left sticky left-0 bg-gray-50 z-10">Pitcher</th>
-                {dates.map((d) => (
-                  <th key={d} className="px-3 py-3 text-center min-w-[90px]">
-                    {formatDayHeader(d)}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-gray-100 bg-white">
-              {pitchers.map((pitcher) => (
-                <tr key={pitcher.player_id} className="hover:bg-gray-50">
-                  <td className="px-4 py-3 sticky left-0 bg-white z-10">
-                    <div className="font-medium text-gray-900">{pitcher.pitcher_name}</div>
-                    <div className="text-xs text-gray-400">{pitcher.mlb_team}</div>
-                  </td>
-                  {dates.map((d) => {
-                    const start = startMap.get(`${pitcher.player_id}:${d}`)
-                    return (
-                      <td key={d} className="px-3 py-3 text-center">
-                        {start ? <StartCell start={start} /> : <span className="text-gray-200">–</span>}
-                      </td>
-                    )
-                  })}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="matrix" style={{ overflowX: 'auto' }}>
+          <div className="matrix-inner" style={{ display: 'grid', gridTemplateColumns: cols, minWidth: 0 }}>
+            {/* Header */}
+            <div className="mh">Pitcher</div>
+            {dates.map((d, i) => (
+              <div key={d} className={`mh${i === 0 ? ' today' : ''}`}>
+                {formatDayHeader(d, i === 0)}
+              </div>
+            ))}
+
+            {/* Rows */}
+            {pitchers.map(pitcher => (
+              <Fragment key={pitcher.player_id}>
+                <div className="mp">
+                  <div className="name">{pitcher.pitcher_name}</div>
+                  <div className="sub">{pitcher.mlb_team}</div>
+                </div>
+                {dates.map(d => {
+                  const start = startMap.get(`${pitcher.player_id}:${d}`)
+                  if (!start) return <div key={d} className="mc">—</div>
+                  const home = start.home_away === 'home'
+                  return (
+                    <div key={d} className={`mc ${home ? 'home' : 'away'}`}>
+                      {home ? 'vs' : '@'} {start.opponent}
+                    </div>
+                  )
+                })}
+              </Fragment>
+            ))}
+          </div>
         </div>
       )}
     </div>

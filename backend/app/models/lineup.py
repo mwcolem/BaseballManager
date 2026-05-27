@@ -12,3 +12,4 @@ class LineupSuggestion(BaseModel):
 class SuggestedLineupResponse(BaseModel):
     suggestions: list[LineupSuggestion]
     notes: list[str]
+    projected_score: float = 0.0

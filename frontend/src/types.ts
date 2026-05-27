@@ -84,4 +84,73 @@ export interface LineupSuggestion {
 export interface SuggestedLineupResponse {
   suggestions: LineupSuggestion[]
   notes: string[]
+  projected_score: number
+}
+
+export interface MatchupPlayer {
+  player_id: number
+  name: string
+  position: string
+  lineup_slot: string
+  points: number
+  projected_points: number
+}
+
+export interface MatchupTeam {
+  team_name: string
+  score: number
+  projected_score: number
+  players: MatchupPlayer[]
+}
+
+export interface MatchupResponse {
+  matchup_period: number
+  my_team: MatchupTeam
+  opponent: MatchupTeam
+  win_probability: number
+}
+
+export interface TeamStanding {
+  rank: number
+  team_name: string
+  wins: number
+  losses: number
+  ties: number
+  points_for: number
+  is_my_team: boolean
+}
+
+export interface StandingsResponse {
+  teams: TeamStanding[]
+}
+
+export interface TransactionItem {
+  date: string
+  team_name: string
+  action: string
+  player_name: string
+  position: string | null
+  avg_points: number | null
+  war: number | null
+  injury_status: string | null
+}
+
+export interface RecentActivityResponse {
+  transactions: TransactionItem[]
+}
+
+export interface PlayerCompareData {
+  player_id: number
+  name: string
+  position: string
+  team: string
+  avg_points: number
+  total_points: number
+  war: number | null
+  games_this_week: number
+}
+
+export interface PlayerCompareResponse {
+  player_a: PlayerCompareData
+  player_b: PlayerCompareData
 }

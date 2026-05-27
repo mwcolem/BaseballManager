@@ -88,6 +88,7 @@ async def get_suggested_lineup() -> SuggestedLineupResponse:
     else:
         notes.append("Lineup looks optimized for the week ahead.")
 
-    result = SuggestedLineupResponse(suggestions=suggestions, notes=notes)
+    projected = round(sum(week_score(p, p.lineup_slot) for p in active_players), 1)
+    result = SuggestedLineupResponse(suggestions=suggestions, notes=notes, projected_score=projected)
     cache.set(cache_key, result, ttl=1800)
     return result
