@@ -8,11 +8,11 @@ router = APIRouter(prefix="/api/standings", tags=["standings"])
 
 
 @router.get("", response_model=StandingsResponse)
-async def standings():
+async def standings() -> StandingsResponse:
     return await get_standings()
 
 
 @router.post("/refresh", response_model=StandingsResponse)
-async def refresh_standings():
+async def refresh_standings() -> StandingsResponse:
     cache.invalidate("standings")
     return await get_standings()

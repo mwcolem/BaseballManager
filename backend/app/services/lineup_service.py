@@ -1,7 +1,9 @@
 import asyncio
+from typing import cast
 
 from app.cache import cache
 from app.models.lineup import LineupSuggestion, SuggestedLineupResponse
+from app.models.player import PlayerResponse
 from app.services.espn_service import get_roster
 from app.services.mlb_service import get_pitcher_schedule, get_team_game_counts
 
@@ -15,7 +17,7 @@ async def get_suggested_lineup() -> SuggestedLineupResponse:
     cache_key = "suggested_lineup"
     cached = cache.get(cache_key)
     if cached:
-        return cached
+        return cast(SuggestedLineupResponse, cached)
 
     roster, pitcher_schedule, game_counts = await asyncio.gather(
         get_roster(),
@@ -28,7 +30,7 @@ async def get_suggested_lineup() -> SuggestedLineupResponse:
     for s in pitcher_schedule.starts:
         starts_count[s.player_id] = starts_count.get(s.player_id, 0) + 1
 
-    def week_score(player, slot: str) -> float:
+    def week_score(player: PlayerResponse, slot: str) -> float:
         """Expected fantasy-point output for the upcoming 7-day period."""
         if slot == "SP":
             return starts_count.get(player.player_id, 0) * player.avg_points

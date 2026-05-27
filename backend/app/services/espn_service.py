@@ -1,6 +1,7 @@
 import asyncio
 import unicodedata
 from functools import lru_cache
+from typing import Any, cast
 
 from espn_api.baseball import League
 
@@ -31,7 +32,7 @@ def get_cached_league() -> League:
     return _league_instance()
 
 
-def _find_my_team(league: League):
+def _find_my_team(league: League) -> Any:
     for team in league.teams:
         if team.owners and any(
             settings.swid.strip("{}") in (owner.get("id", "") or "")
@@ -46,7 +47,7 @@ def _normalize(name: str) -> str:
 
 
 def _player_to_response(
-    player,
+    player: Any,
     current_scoring_period: int = 1,
     war_map: dict[str, float] | None = None,
 ) -> PlayerResponse:
@@ -89,7 +90,7 @@ def _player_to_response(
 async def get_roster() -> RosterResponse:
     cached = cache.get("roster")
     if cached:
-        return cached
+        return cast(RosterResponse, cached)
 
     from app.services.fangraphs_service import get_war_map
 
@@ -107,6 +108,6 @@ async def get_roster() -> RosterResponse:
     return response
 
 
-async def refresh_league():
+async def refresh_league() -> None:
     await asyncio.to_thread(_refresh_league)
     cache.invalidate("roster")

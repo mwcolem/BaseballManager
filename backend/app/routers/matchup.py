@@ -8,7 +8,7 @@ router = APIRouter(prefix="/api/matchup", tags=["matchup"])
 
 
 @router.get("/current", response_model=MatchupResponse)
-async def current_matchup():
+async def current_matchup() -> MatchupResponse:
     try:
         return await get_current_matchup()
     except ValueError as e:
@@ -16,7 +16,7 @@ async def current_matchup():
 
 
 @router.post("/refresh", response_model=MatchupResponse)
-async def refresh_matchup():
+async def refresh_matchup() -> MatchupResponse:
     cache.invalidate("matchup_current")
     try:
         return await get_current_matchup()

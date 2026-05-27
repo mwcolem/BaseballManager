@@ -1,22 +1,23 @@
 import asyncio
 from datetime import date, timedelta
+from typing import Any, cast
 
 from app.cache import cache
 from app.models.trends import DataPoint, PlayerTrendsResponse
 from app.services.espn_service import get_cached_league
 
 
-def _player_name_from_roster(league, player_id: int) -> str | None:
+def _player_name_from_roster(league: Any, player_id: int) -> str | None:
     """Find a player's name from the already-loaded league team rosters."""
     for team in league.teams:
         for p in team.roster:
             if p.playerId == player_id:
-                return p.name
+                return str(p.name)
     return None
 
 
 def _points_for_period(
-    league, player_id: int, scoring_period: int, matchup_period: int | None = None
+    league: Any, player_id: int, scoring_period: int, matchup_period: int | None = None
 ) -> float:
     """
     Fetch one day's fantasy points via box_scores(matchup_period, scoring_period).
@@ -61,7 +62,7 @@ async def get_player_trends(player_id: int, days: int = 14) -> PlayerTrendsRespo
     cache_key = f"trends:{player_id}:{days}"
     cached = cache.get(cache_key)
     if cached:
-        return cached
+        return cast(PlayerTrendsResponse, cached)
 
     result = await asyncio.to_thread(_fetch_trends, player_id, days)
     cache.set(cache_key, result, ttl=1800)
@@ -73,11 +74,11 @@ async def get_player_season(player_id: int) -> PlayerTrendsResponse:
     cache_key = f"season:{player_id}"
     cached = cache.get(cache_key)
     if cached:
-        return cached
+        return cast(PlayerTrendsResponse, cached)
 
     league = get_cached_league()
-    current_sp = league.scoringPeriodId
-    current_mp = league.currentMatchupPeriod
+    current_sp = int(league.scoringPeriodId)
+    current_mp = int(league.currentMatchupPeriod)
     today = date.today()
     player_name = _player_name_from_roster(league, player_id) or "Unknown"
 

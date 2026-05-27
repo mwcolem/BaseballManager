@@ -1,4 +1,5 @@
 import asyncio
+from typing import Any, cast
 
 from app.cache import cache
 from app.models.matchup import MatchupPlayer, MatchupResponse, MatchupTeam
@@ -10,7 +11,7 @@ ACTIVE_SLOTS = frozenset({
 })
 
 
-def _bp_projected(bp, scoring_period_id: int) -> float:
+def _bp_projected(bp: Any, scoring_period_id: int) -> float:
     """Extract projected points from a BoxPlayer's stats dict."""
     stats = getattr(bp, "stats", {}) or {}
     for key in (scoring_period_id, str(scoring_period_id)):
@@ -19,7 +20,7 @@ def _bp_projected(bp, scoring_period_id: int) -> float:
     return float(getattr(bp, "projected_points", 0) or 0)
 
 
-def _build_team(lineup: list, team_name: str, score: float, scoring_period_id: int) -> MatchupTeam:
+def _build_team(lineup: list[Any], team_name: str, score: float, scoring_period_id: int) -> MatchupTeam:
     players = []
     projected_total = 0.0
     for bp in lineup:
@@ -93,7 +94,7 @@ def _fetch_matchup() -> MatchupResponse:
 async def get_current_matchup() -> MatchupResponse:
     cached = cache.get("matchup_current")
     if cached:
-        return cached
+        return cast(MatchupResponse, cached)
 
     result = await asyncio.to_thread(_fetch_matchup)
     cache.set("matchup_current", result, ttl=300)

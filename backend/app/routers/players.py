@@ -1,4 +1,5 @@
 import asyncio
+from typing import Any
 
 from fastapi import APIRouter, HTTPException, Query
 
@@ -16,12 +17,12 @@ router = APIRouter(prefix="/api/players", tags=["players"])
 async def player_trends(
     player_id: int,
     days: int = Query(default=14, ge=1, le=30),
-):
+) -> PlayerTrendsResponse:
     return await get_player_trends(player_id, days)
 
 
 @router.get("/{player_id}/season", response_model=PlayerTrendsResponse)
-async def player_season(player_id: int):
+async def player_season(player_id: int) -> PlayerTrendsResponse:
     return await get_player_season(player_id)
 
 
@@ -29,7 +30,7 @@ async def player_season(player_id: int):
 async def compare_players(
     a: int = Query(..., description="Player ID A"),
     b: int = Query(..., description="Player ID B"),
-):
+) -> PlayerCompareResponse:
     if a == b:
         raise HTTPException(status_code=400, detail="Player IDs must be different")
 
@@ -39,8 +40,7 @@ async def compare_players(
         get_team_game_counts(days=7),
     )
 
-    # Flat lookup across all team rosters
-    all_players: dict[int, object] = {}
+    all_players: dict[int, Any] = {}
     for team in league.teams:
         for p in team.roster:
             all_players[p.playerId] = p

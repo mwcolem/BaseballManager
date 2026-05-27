@@ -1,4 +1,5 @@
 import asyncio
+from typing import cast
 
 from app.cache import cache
 from app.models.standing import StandingsResponse, TeamStanding
@@ -33,7 +34,7 @@ def _fetch_standings() -> StandingsResponse:
 async def get_standings() -> StandingsResponse:
     cached = cache.get("standings")
     if cached:
-        return cached
+        return cast(StandingsResponse, cached)
     result = await asyncio.to_thread(_fetch_standings)
     cache.set("standings", result, ttl=3600)
     return result

@@ -9,16 +9,16 @@ router = APIRouter(prefix="/api/roster", tags=["roster"])
 
 
 @router.get("", response_model=RosterResponse)
-async def roster():
+async def roster() -> RosterResponse:
     return await get_roster()
 
 
 @router.get("/suggested-lineup", response_model=SuggestedLineupResponse)
-async def suggested_lineup():
+async def suggested_lineup() -> SuggestedLineupResponse:
     return await get_suggested_lineup()
 
 
 @router.post("/refresh")
-async def refresh():
+async def refresh() -> dict[str, str]:
     await refresh_league()
     return {"status": "refreshed"}

@@ -1,5 +1,6 @@
 import asyncio
 from datetime import datetime, timezone
+from typing import Any, cast
 
 from app.cache import cache
 from app.models.activity import RecentActivityResponse, TransactionItem
@@ -9,15 +10,15 @@ _ADD_ACTIONS = {"FA ADDED", "WAIVER ADDED"}
 _DROP_ACTIONS = {"DROPPED"}
 
 
-def _build_player_lookup(league) -> dict[str, object]:
-    lookup: dict[str, object] = {}
+def _build_player_lookup(league: Any) -> dict[str, Any]:
+    lookup: dict[str, Any] = {}
     for team in league.teams:
         for p in team.roster:
             lookup[_normalize(p.name)] = p
     return lookup
 
 
-def _avg_points(player, scoring_period: int) -> float:
+def _avg_points(player: Any, scoring_period: int) -> float:
     total = float(getattr(player, "total_points", 0) or 0)
     eligible = list(getattr(player, "eligibleSlots", []))
     is_pitcher = bool({"SP", "RP", "P"} & set(eligible))
@@ -72,7 +73,7 @@ async def get_recent_activity(size: int = 5) -> RecentActivityResponse:
     cache_key = f"activity:{size}"
     cached = cache.get(cache_key)
     if cached:
-        return cached
+        return cast(RecentActivityResponse, cached)
 
     from app.services.fangraphs_service import get_war_map
 

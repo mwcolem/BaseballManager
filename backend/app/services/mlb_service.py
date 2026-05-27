@@ -1,6 +1,7 @@
 import unicodedata
 import httpx
 from datetime import date, timedelta
+from typing import cast
 
 from app.cache import cache
 from app.models.schedule import PitcherScheduleResponse, PitcherStart
@@ -33,7 +34,7 @@ async def get_pitcher_schedule(days: int = 7) -> PitcherScheduleResponse:
     cache_key = f"pitcher_schedule:{days}"
     cached = cache.get(cache_key)
     if cached:
-        return cached
+        return cast(PitcherScheduleResponse, cached)
 
     roster = await get_roster()
 
@@ -102,7 +103,7 @@ async def get_team_game_counts(days: int = 7) -> dict[str, int]:
     cache_key = f"team_game_counts:{days}"
     cached = cache.get(cache_key)
     if cached:
-        return cached
+        return cast(dict[str, int], cached)
 
     today = date.today()
     end = today + timedelta(days=days - 1)

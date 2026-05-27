@@ -1,6 +1,7 @@
 import asyncio
 import unicodedata
 from datetime import date
+from typing import Any, cast
 
 import httpx
 
@@ -8,7 +9,7 @@ from app.cache import cache
 
 FANGRAPHS_API = "https://www.fangraphs.com/api/leaders/major-league/data"
 
-_BASE_PARAMS = {
+_BASE_PARAMS: dict[str, Any] = {
     "pos": "all", "age": 0, "lg": "all", "qual": 0,
     "startdate": "", "enddate": "", "month": 0, "hand": "",
     "team": 0, "pageitems": 100000, "pagenum": 1,
@@ -23,14 +24,14 @@ def _normalize(name: str) -> str:
     return unicodedata.normalize("NFD", name).encode("ascii", "ignore").decode("ascii").lower().strip()
 
 
-async def _fetch(client: httpx.AsyncClient, stats: str, year: int) -> list[dict]:
+async def _fetch(client: httpx.AsyncClient, stats: str, year: int) -> list[dict[str, Any]]:
     resp = await client.get(
         FANGRAPHS_API,
         params={**_BASE_PARAMS, "stats": stats, "season": year, "season1": year},
         timeout=20.0,
     )
     resp.raise_for_status()
-    return resp.json().get("data", [])
+    return cast(list[dict[str, Any]], resp.json().get("data", []))
 
 
 async def get_war_map() -> dict[str, float]:
@@ -38,7 +39,7 @@ async def get_war_map() -> dict[str, float]:
     cache_key = "war_map"
     cached = cache.get(cache_key)
     if cached:
-        return cached
+        return cast(dict[str, float], cached)
 
     year = date.today().year
     war: dict[str, float] = {}

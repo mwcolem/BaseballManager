@@ -8,11 +8,11 @@ router = APIRouter(prefix="/api/waiver", tags=["waiver"])
 
 
 @router.get("/recommendations", response_model=WaiverResponse)
-async def waiver_recommendations():
+async def waiver_recommendations() -> WaiverResponse:
     return await get_waiver_recommendations()
 
 
 @router.post("/refresh")
-async def refresh_waiver():
+async def refresh_waiver() -> WaiverResponse:
     cache.invalidate("waiver_recommendations")
     return await get_waiver_recommendations()

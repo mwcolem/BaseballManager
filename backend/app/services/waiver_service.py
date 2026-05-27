@@ -1,4 +1,5 @@
 import asyncio
+from typing import Any, cast
 
 from app.cache import cache
 from app.models.waiver import FreeAgent, PositionGroup, WaiverRecommendation, WaiverResponse
@@ -32,7 +33,7 @@ GROUP_SLOTS: dict[str, frozenset[str]] = {
 }
 
 
-def _fa_to_model(player, scoring_period: int) -> FreeAgent:
+def _fa_to_model(player: Any, scoring_period: int) -> FreeAgent:
     eligible = list(getattr(player, "eligibleSlots", []))
     total_pts = float(getattr(player, "total_points", 0) or 0)
     breakdown = (player.stats or {}).get(0, {}).get("breakdown", {})
@@ -55,7 +56,7 @@ async def get_waiver_recommendations() -> WaiverResponse:
     cache_key = "waiver_recommendations"
     cached = cache.get(cache_key)
     if cached:
-        return cached
+        return cast(WaiverResponse, cached)
 
     league = get_cached_league()
     roster, fa_raw = await asyncio.gather(
@@ -78,7 +79,7 @@ async def get_waiver_recommendations() -> WaiverResponse:
             fa_by_group[group].append(fa)
 
     # Bucket roster players by position group (a player may appear in multiple groups)
-    roster_by_group: dict[str, list] = {g: [] for g in POSITION_LIMITS}
+    roster_by_group: dict[str, list[Any]] = {g: [] for g in POSITION_LIMITS}
     for p in roster.players:
         for group, slots in GROUP_SLOTS.items():
             if slots & set(p.eligible_slots):

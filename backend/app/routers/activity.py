@@ -7,5 +7,5 @@ router = APIRouter(prefix="/api/activity", tags=["activity"])
 
 
 @router.get("/recent", response_model=RecentActivityResponse)
-async def recent_activity():
+async def recent_activity() -> RecentActivityResponse:
     return await get_recent_activity(size=5)

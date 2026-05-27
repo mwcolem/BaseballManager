@@ -27,5 +27,5 @@ app.include_router(activity.router)
 
 
 @app.get("/api/health")
-async def health():
+async def health() -> dict[str, str]:
     return {"status": "ok"}
