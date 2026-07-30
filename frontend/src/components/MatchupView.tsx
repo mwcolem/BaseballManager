@@ -57,13 +57,6 @@ export default function MatchupView() {
   const totalScore = my_team.score + opponent.score
   const myFrac = totalScore > 0 ? my_team.score / totalScore : 0.5
 
-  const myActivePts = my_team.players
-    .filter(p => ACTIVE_SLOTS.has(p.lineup_slot))
-    .reduce((s, p) => s + p.points, 0)
-  const oppActivePts = opponent.players
-    .filter(p => ACTIVE_SLOTS.has(p.lineup_slot))
-    .reduce((s, p) => s + p.points, 0)
-
   return (
     <div className="scoreboard">
       <span className="label">Week {matchup_period} · vs {opponent.team_name}</span>
@@ -76,11 +69,11 @@ export default function MatchupView() {
         </div>
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
           <div className="sb-score led" style={{ color: 'var(--neon)' }}>
-            {myActivePts.toFixed(1)}
+            {my_team.score.toFixed(1)}
           </div>
           <div className="sb-sep mono">·</div>
           <div className="sb-score led" style={{ color: 'var(--cyan)' }}>
-            {oppActivePts.toFixed(1)}
+            {opponent.score.toFixed(1)}
           </div>
         </div>
         <div className="sb-team">
